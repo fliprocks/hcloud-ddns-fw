@@ -1,4 +1,4 @@
-# Ideen
+# Ideas
 
-- Workflows: Nach Update der IP soll es möglich sein, Workflows zu triggern
-- Benachrichtigungen über NTFY
+- Trigger webhooks after IP update
+- Notifications via NTFY or similar

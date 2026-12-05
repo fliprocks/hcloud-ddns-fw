@@ -13,18 +13,18 @@ It is shipped as a Docker image (`ghcr.io/fliprocks/hcloud-ddns-fw`) and is mean
 
 ## Layout
 
-| Path | Purpose |
-| --- | --- |
-| [main.go](main.go) | Entry point: env validation, `list-firewalls` subcommand, selects the trigger |
-| [internal/trigger.go](internal/trigger.go) | Triggers: `RunInterval` (polling loop) and `UpdateURLServer` (HTTP DDNS update URL) |
-| [internal/updater.go](internal/updater.go) | `Updater.Update()` – iterates DNS zones/records and firewalls, calls hcloud |
-| [internal/pubip/ipchecker.go](internal/pubip/ipchecker.go) | Fetches public IP(s) or accepts them from the update URL, persists last known IP to `IP_STATE_DIR` (default `/tmp/hcloud-ddns-fw`), detects changes |
-| [internal/pubip/ipv6.go](internal/pubip/ipv6.go) | Builds an IPv6 address from prefix + prefix ID + interface ID |
-| [internal/hcloud_functions/](internal/hcloud_functions/) | Thin wrappers around `hcloud-go/v2` for DNS (`dns.go`) and firewalls (`fw.go`) |
-| [internal/config/](internal/config/) | YAML config model (`model.go`) and `slog` logger setup (`logger.go`) |
-| [config.yaml](config.yaml) | Example/production config (DNS zones + firewall rules) |
-| [compose.yaml](compose.yaml), [examples/](examples/) | Deployment examples |
-| [.github/workflows/build_dockerimage.yml](.github/workflows/build_dockerimage.yml) | Multi-arch image build, triggered **only on tag push** |
+| Path                                                                               | Purpose                                                                                                                                             |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [main.go](main.go)                                                                 | Entry point: env validation, `list-firewalls` subcommand, selects the trigger                                                                       |
+| [internal/trigger.go](internal/trigger.go)                                         | Triggers: `RunInterval` (polling loop) and `UpdateURLServer` (HTTP DDNS update URL)                                                                 |
+| [internal/updater.go](internal/updater.go)                                         | `Updater.Update()` – iterates DNS zones/records and firewalls, calls hcloud                                                                         |
+| [internal/pubip/ipchecker.go](internal/pubip/ipchecker.go)                         | Fetches public IP(s) or accepts them from the update URL, persists last known IP to `IP_STATE_DIR` (default `/tmp/hcloud-ddns-fw`), detects changes |
+| [internal/pubip/ipv6.go](internal/pubip/ipv6.go)                                   | Builds an IPv6 address from prefix + prefix ID + interface ID                                                                                       |
+| [internal/hcloud_functions/](internal/hcloud_functions/)                           | Thin wrappers around `hcloud-go/v2` for DNS (`dns.go`) and firewalls (`fw.go`)                                                                      |
+| [internal/config/](internal/config/)                                               | YAML config model (`model.go`) and `slog` logger setup (`logger.go`)                                                                                |
+| [config.yaml](config.yaml)                                                         | Example/production config (DNS zones + firewall rules)                                                                                              |
+| [compose.yaml](compose.yaml), [examples/](examples/)                               | Deployment examples                                                                                                                                 |
+| [.github/workflows/build_dockerimage.yml](.github/workflows/build_dockerimage.yml) | Multi-arch image build, triggered **only on tag push**                                                                                              |
 
 ## Configuration model
 
@@ -37,8 +37,6 @@ It is shipped as a Docker image (`ghcr.io/fliprocks/hcloud-ddns-fw`) and is mean
 - `TRIGGER=interval` (default): `RunInterval` polls the IP API every `UPDATE_INTERVAL` seconds.
 - `TRIGGER=updateUrl`: `UpdateURLServer` listens on `UPDATE_URL_LISTEN` (default `:8080`) and runs an update per authenticated GET request to `/?user=…&pass=…&ip4=…&prefix=…`. With `IP_ADDRESS_SRC=updateUrl` IPv4 comes from the `ip4` query parameter and IPv6 is built from `prefix` + `IPv6_PREFIX_LENGTH` (overrides the length in `prefix`) + optional `IPv6_PREFIX_ID` + `IPv6_INTERFACE_ID`. Other parameters (e.g. `domain`, `ip6`) are deliberately ignored. Responses are DynDNS status words (`good`, `nochg`, `badauth`, `badparam`, `911`). `InitialUpdate` runs one update at startup (with persisted IPs from `IP_STATE_DIR`, `/app/state` in the Docker image, or fetched via API for `IP_ADDRESS_SRC=apiUrl`) so config changes apply without waiting for the router.
 - Never log the request URL/query in the update URL server, it contains the password.
-
-Feature ideas are collected in `ideas.md` (gitignored, local only).
 
 ## Build and check
 
