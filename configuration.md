@@ -30,11 +30,16 @@ firewalls:
     fw-rules:
       - description: ssh     # Description (optional but recommended)
         direction: in        # Direction in or out
-        port: 22             # Port
-        protocol: tcp        # Protocol
+        port: 22             # Port or port range, e.g. 8000-8100 (tcp/udp only)
+        protocol: tcp        # Protocol: tcp, udp, icmp, gre or esp
         ipv4mask: 32         # CIDR for IPv4 address (32 if not set)
         ipv6mask: 64         # CIDR for IPv6 address (128 if not set)
+      - description: icmp
+        direction: in
+        protocol: icmp       # No port for icmp, gre and esp
 ```
+
+`port` is required for `tcp` and `udp`. It can be a single port (`22`) or a range (`8000-8100`), each port between 1 and 65535. For `icmp`, `gre` and `esp` the port is ignored and can be omitted.
 
 You can manage multiple rules on multiple different Firewalls. Also see following topics:
 

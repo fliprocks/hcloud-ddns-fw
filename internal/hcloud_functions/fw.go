@@ -18,7 +18,7 @@ func ListFirewalls() ([]*hcloud.Firewall, error) {
 
 	client := hcloud.NewClient(hcloud.WithToken(token))
 
-	ctx, cancel := context.WithTimeout(context.Background(), 15 * time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
 	firewalls, err := client.Firewall.All(ctx)
@@ -79,7 +79,6 @@ func toIPNet(ipStr string, bits int) (net.IPNet, error) {
 	}, nil
 }
 
-
 func mapIpAndCidr(ipv4, ipv6 string, i4mask, i6mask int) ([]net.IPNet, error) {
 
 	var ips []net.IPNet
@@ -111,6 +110,50 @@ func mapIpAndCidr(ipv4, ipv6 string, i4mask, i6mask int) ([]net.IPNet, error) {
 	return ips, nil
 }
 
+// parsePortNumber parses a single port (1-65535).
+func parsePortNumber(s string) (int, error) {
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil || n < 1 || n > 65535 {
+		return 0, fmt.Errorf("invalid port %q: must be a number between 1 and 65535", s)
+	}
+	return n, nil
+}
+
+// mapPort returns the port for the hcloud API. Only TCP and UDP rules have a
+// port (single port "22" or range "8000-8100"); for all other protocols the
+// API requires no port, so a configured value is ignored.
+func mapPort(proto hcloud.FirewallRuleProtocol, p string) (*string, error) {
+	if proto != hcloud.FirewallRuleProtocolTCP && proto != hcloud.FirewallRuleProtocolUDP {
+		return nil, nil
+	}
+
+	p = strings.TrimSpace(p)
+	if p == "" {
+		return nil, fmt.Errorf("port is required for protocol %s", proto)
+	}
+
+	if from, to, isRange := strings.Cut(p, "-"); isRange {
+		start, err := parsePortNumber(from)
+		if err != nil {
+			return nil, err
+		}
+		end, err := parsePortNumber(to)
+		if err != nil {
+			return nil, err
+		}
+		if start > end {
+			return nil, fmt.Errorf("invalid port range %q: start must not be greater than end", p)
+		}
+		return hcloud.Ptr(fmt.Sprintf("%d-%d", start, end)), nil
+	}
+
+	n, err := parsePortNumber(p)
+	if err != nil {
+		return nil, err
+	}
+	return hcloud.Ptr(strconv.Itoa(n)), nil
+}
+
 func CreateFWFule(cfg config.Rule, ipv4, ipv6 string) (hcloud.FirewallRule, error) {
 
 	dir, proto, err := mapDirAndProto(cfg.Direction, cfg.Protocol)
@@ -124,12 +167,15 @@ func CreateFWFule(cfg config.Rule, ipv4, ipv6 string) (hcloud.FirewallRule, erro
 		return hcloud.FirewallRule{}, err
 	}
 
-	port := strconv.Itoa(cfg.Port)
+	port, err := mapPort(proto, cfg.Port)
+	if err != nil {
+		return hcloud.FirewallRule{}, err
+	}
 
 	return hcloud.FirewallRule{
 		Description: hcloud.Ptr(cfg.Description),
 		Direction:   dir,
-		Port:        hcloud.Ptr(port),
+		Port:        port,
 		Protocol:    proto,
 		SourceIPs:   ips,
 	}, nil
@@ -138,8 +184,8 @@ func CreateFWFule(cfg config.Rule, ipv4, ipv6 string) (hcloud.FirewallRule, erro
 func UpdateFw(fwRules []hcloud.FirewallRule, fwId int64, token string, t int64) (*hcloud.Response, error) {
 
 	client := hcloud.NewClient(hcloud.WithToken(token))
-	
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(t) * time.Second)
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(t)*time.Second)
 	defer cancel()
 
 	actions, res, err := client.Firewall.SetRules(ctx, &hcloud.Firewall{ID: fwId}, hcloud.FirewallSetRulesOpts{

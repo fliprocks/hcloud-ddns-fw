@@ -9,36 +9,34 @@ import (
 
 type Record struct {
 	RecordType string `yaml:"type"`
-	Name string `yaml:"name"`
-	TTL int `yaml:"ttl"`
-	Comment string `yaml:"comment"`
+	Name       string `yaml:"name"`
+	TTL        int    `yaml:"ttl"`
+	Comment    string `yaml:"comment"`
 }
 
 type DNSZone struct {
-	Name string `yaml:"zone-name"`
+	Name    string   `yaml:"zone-name"`
 	Records []Record `yaml:"records"`
 }
 
 type Rule struct {
 	Description string `yaml:"description"`
-	Direction string `yaml:"direction"`
-    Port int `yaml:"port"`
-	Protocol string `yaml:"protocol"`
-	IPv4mask int `yaml:"ipv4mask"`
-	IPv6mask int `yaml:"ipv6mask"`
+	Direction   string `yaml:"direction"`
+	Port        string `yaml:"port"`
+	Protocol    string `yaml:"protocol"`
+	IPv4mask    int    `yaml:"ipv4mask"`
+	IPv6mask    int    `yaml:"ipv6mask"`
 }
 
 type Firewall struct {
-	ID int64 `yaml:"id"`
+	ID    int64  `yaml:"id"`
 	Rules []Rule `yaml:"fw-rules"`
 }
 
-
 type Config struct {
-	DNSZones []DNSZone `yaml:"dns-zones"`
+	DNSZones  []DNSZone  `yaml:"dns-zones"`
 	Firewalls []Firewall `yaml:"firewalls"`
 }
-
 
 func NewConfig(logger *slog.Logger) (*Config, error) {
 	var cfg Config
@@ -68,4 +66,3 @@ func NewConfig(logger *slog.Logger) (*Config, error) {
 
 	return &cfg, nil
 }
-
